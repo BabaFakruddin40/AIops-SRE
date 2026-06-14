@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AIOps SRE Intelligence Center</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; margin: 0; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #334155; padding-bottom: 20px; }
+        .container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .panel { background: #1e293b; padding: 25px; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border: 1px solid #334155; }
+        h2 { color: #38bdf8; margin-top: 0; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .incident { background: #334155; margin-bottom: 15px; padding: 15px; border-radius: 8px; border-left: 5px solid #64748b; transition: all 0.3s ease; }
+        .incident.status-Detected { border-left-color: #eab308; }
+        .incident.status-Analyzing { border-left-color: #3b82f6; }
+        .incident.status-Remediating { border-left-color: #f97316; }
+        .incident.status-Resolved { border-left-color: #22c55e; }
+
+        .status-badge { padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+        .status-Detected { background: #eab308; color: #000; }
+        .status-Analyzing { background: #3b82f6; color: #fff; }
+        .status-Remediating { background: #f97316; color: #fff; }
+        .status-Resolved { background: #22c55e; color: #fff; }
+
+        .detail-row { margin-top: 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        .detail-label { color: #94a3b8; font-weight: bold; }
+        .log-line { font-family: 'Fira Code', monospace; font-size: 12px; color: #94a3b8; background: #0f17 la; padding: 10px; border-radius: 4px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 AIOps SRE Intelligence Center</h1>
+        <div id="health-pill" style="padding: 10px 20px; border-radius: 20px; background: #334155; font-weight: bold;">Checking System...</div>
+    </div>
+
+    <div class="container">
+        <div class="panel">
+            <h2>Incident Timeline</h2>
+            <div id="incidents">Waiting for data...</div>
+        </div>
+        <div class="panel">
+            <h2>System Health</h2>
+            <div id="health-stats">
+                <div class="detail-row"><span class="detail-label">Engine Status:</span> <span id="engine-status">...</span></div>
+                <div class="detail-row"><span class="detail-label">Total Incidents:</span> <span id="incident-count">0</span></div>
+            </div>
+            <div style="margin-top: 20px;">
+                <h3>Live Event Feed</h3>
+                <div id="event-logs" class="log-line" style="height: 300px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const logsDiv = document.getElementById('event-logs');
+        function addLog(msg) {
+            const time = new Date().toLocaleTimeString();
+            logsDiv.innerHTML += `<div>[${time}] ${msg}</div>`;
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
+
+        async function updateDashboard() {
+            try {
+                const incidentsRes = await fetch('/api/incidents');
+                const incidents = await incidentsRes.json();
+
+                const incDiv = document.getElementById('incidents');
+                if (incidents.length === 0) {
+                    incDiv.innerHTML = '<div style="color: #64748b; text-align: center; padding: 20px;">No anomalies detected. System is healthy.</div>';
+                } else {
+                    incDiv.innerHTML = '';
+                    // Show most recent first
+                    [...incidents].reverse().forEach(inc => {
+                        const div = document.createElement('div');
+                        div.className = `incident status-${inc.status}`;
+                        div.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong>${inc.service}</strong>
+                                <span class="status-badge status-${inc.status}">${inc.status}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Root Cause:</span> ${inc.rca ? inc.rca.root_cause : 'Analyzing...'}
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Remediation:</span> ${inc.remediation ? inc.remediation : 'Pending...'}
+                            </div>
+                            <div style="text-align: right; font-size: 11px; color: #64748b; margin-top: 8px;">${inc.timestamp}</div>
+                        `;
+                        incDiv.appendChild(div);
+                    });
+                }
+
+                const healthRes = await fetch('/api/health');
+                const health = await healthRes.json();
+                document.getElementById('health-pill').innerHTML = `SYSTEM STATUS: ${health.status.toUpperCase()}`;
+                document.getElementById('incident-count').innerText = health.incidents_count;
+                document.getElementById('engine-status').innerText = 'Online';
+
+            } catch (e) {
+                console.error("Poll error", e);
+            }
+        }
+
+        setInterval(updateDashboard, 1000);
+        updateDashboard();
+    </script>
+</body>
+</html>

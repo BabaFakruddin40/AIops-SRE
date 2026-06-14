@@ -1,0 +1,25 @@
+# Python
+venv/
+*.py[cod]
+__pycache__/
+*.so
+.ipynb_checkpoints
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+
+# Data
+*.jsonl
+data-generator/fault_trigger.json
+
+# IDE/System
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code
+.claude/

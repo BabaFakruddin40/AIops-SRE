@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AIOps SRE Dashboard</title>
+    <style>
+        body { font-family: sans-serif; background: #1a1a1a; color: #eee; padding: 20px; }
+        .container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel { background: #2d2d2d; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h2 { color: #00ffcc; margin-top: 0; }
+        .incident { border-bottom: 1px solid #444; padding: 10px 0; }
+        .status-Detected { color: #ffcc00; }
+        .status-Analyzing { color: #00ccff; }
+        .status-Remediating { color: #ff6600; }
+        .status-Resolved { color: #00ff00; }
+        .log-line { font-family: monospace; font-size: 12px; color: #aaa; }
+    </style>
+</head>
+<body>
+    <h1>🚀 AIOps SRE Intelligence Center</h1>
+    <div class="container">
+        <div class="panel">
+            <h2>Active Incidents</h2>
+            <div id="incidents">Loading...</div>
+        </div>
+        <div class="panel">
+            <h2>System Health</h2>
+            <div id="health">Checking...</div>
+            <div id="logs" style="margin-top: 20px;">
+                <h3>Recent Events</h3>
+                <div id="event-logs" class="log-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function updateDashboard() {
+            try {
+                const incidentsRes = await fetch('/api/incidents');
+                const incidents = await incidentsRes.json();
+
+                const incDiv = document.getElementById('incidents');
+                incDiv.innerHTML = incidents.length === 0 ? 'No active incidents' : '';
+
+                incidents.reverse().forEach(inc => {
+                    const div = document.createElement('div');
+                    div.className = 'incident';
+                    div.innerHTML = `
+                        <strong>${inc.service}</strong> - <span class="status-${inc.status}">${inc.status}</span><br>
+                        ${inc.rca ? `<b>Cause:</b> ${inc.rca.root_cause}<br>` : ''}
+                        ${inc.remediation ? `<b>Action:</b> ${inc.remediation}<br>` : ''}
+                        <small>${inc.timestamp}</small>
+                    `;
+                    incDiv.appendChild(div);
+                });
+
+                const healthRes = await fetch('/api/health');
+                const health = await healthRes.json();
+                document.getElementById('health').innerHTML = `Status: <b>${health.status}</b> | Total Incidents: <b>${health.incidents_count}</b>`;
+            } catch (e) {
+                console.error("Poll error", e);
+            }
+        }
+
+        setInterval(updateDashboard, 2000);
+        updateDashboard();
+    </script>
+</body>
+</html>
